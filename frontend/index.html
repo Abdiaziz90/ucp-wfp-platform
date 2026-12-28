@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UCP WFP · Unified Campaign Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <div class="overlay" id="overlay"></div>
+    <header id="topbar"></header>
+
+    <main class="main">
+      <!-- ============================ DASHBOARD ============================ -->
+      <section id="section-dashboard" class="page-section active">
+        <div class="stack-8">
+        <div class="page-head">
+          <div>
+            <h2>UCP Dashboard</h2>
+            <p>Real-time telecommunications campaign analytics · WFP Somalia</p>
+          </div>
+          <button class="btn btn-dark" id="exportReport"></button>
+        </div>
+
+        <div class="filters-panel">
+          <div class="fp-head">
+            <span class="section-label">Filters</span>
+            <button class="reset-link" id="resetFilters"></button>
+          </div>
+          <div class="filters-grid">
+            <div class="filter-field">
+              <span class="section-label">Interface</span>
+              <div class="segmented" id="interfaceToggle">
+                <button class="active" data-value="">All</button>
+                <button data-value="OBD">OBD</button>
+                <button data-value="SMS">SMS</button>
+              </div>
+            </div>
+            <div class="filter-field">
+              <span class="section-label">Location</span>
+              <select class="filter-select" id="filterLocation">
+                <option value="">All Locations</option>
+                <option>Mogadishu</option><option>Hargeysa</option><option>Puntland</option>
+                <option>Jubaland</option><option>Baidoa</option><option>Kismayo</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="section-label">Programme</span>
+              <select class="filter-select" id="filterProgramme"><option value="">All Program Units</option></select>
+            </div>
+            <div class="filter-field">
+              <span class="section-label">Campaign</span>
+              <select class="filter-select" id="filterCampaign"><option value="">All Campaigns</option></select>
+            </div>
+            <div class="filter-field">
+              <span class="section-label">Sender</span>
+              <select class="filter-select" id="filterSender"><option value="">All Sender IDs</option></select>
+            </div>
+            <div class="filter-field">
+              <span class="section-label">Status</span>
+              <select class="filter-select" id="filterStatus">
+                <option value="">All Statuses</option>
+                <option>Delivered</option><option>Answered</option><option>Failed</option>
+                <option>Busy</option><option>No Answer</option><option>Congestion</option><option>Unavailable</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <span class="section-label">Date</span>
+              <span class="date-field" id="dateField">
+                <input type="date" class="filter-input" id="filterDate">
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" id="interfaceCards"></div>
+
+        <div>
+          <div class="section-title" style="margin-bottom:12px">Performance KPIs</div>
+          <div class="grid grid-kpi" id="kpiRow"></div>
+        </div>
+
+        <div>
+          <div class="section-title" style="margin-bottom:12px">Analytics</div>
+          <div class="grid grid-3">
+            <div class="panel" style="grid-column:span 2">
+              <div class="panel-head"><div><h3>Daily Volume Trend</h3><p>Records over time, by status</p></div><span class="widget-tag">Area</span></div>
+              <div class="chart-box"><canvas id="chartVolume"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h3>Status Mix</h3><p>Share by status type</p></div><span class="widget-tag">Donut</span></div>
+              <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="panel">
+            <div class="panel-head"><div><h3>CRBT Active vs Failed</h3><p id="crbtSubtitle">Active vs failed</p></div><span class="widget-tag">CRBT</span></div>
+            <div class="chart-box"><canvas id="chartCrbt"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>eSIM vs Physical SIM</h3><p>Created and cancelled per week</p></div><span class="widget-tag">SIM</span></div>
+            <div class="chart-box"><canvas id="chartSim"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Sender Performance</h3><p>Answered vs Other per sender</p></div><span class="widget-tag">Senders</span></div>
+            <div class="chart-box"><canvas id="chartSender"></canvas></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h3>Programme Usage</h3><p>Share of total requests per WFP programme</p></div><span class="widget-tag">Gauges</span></div>
+          <div class="gauge-grid" id="gaugeGrid"></div>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="panel" style="grid-column:span 2">
+            <div class="panel-head"><div><h3>Location Over Time</h3><p>Record volume by location on OpenStreetMap</p></div><span class="widget-tag">Map</span></div>
+            <div id="map"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Programme Performance — Trend</h3><p>Answered vs Other per programme</p></div><span class="widget-tag">Programme</span></div>
+            <div class="chart-box"><canvas id="chartProgramme"></canvas></div>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- ========================= CREATE CAMPAIGN ========================= -->
+      <section id="section-create-campaign" class="page-section">
+        <div class="breadcrumb">Dashboard / <b>Create Campaign</b></div>
+
+        <div class="form-page-card">
+          <div class="form-header">
+            <div class="fh-icon purple" id="ccHeaderIcon"></div>
+            <div class="fh-text">
+              <h2>Create Campaign</h2>
+              <p>One-way outbound communication (OBD · SMS)</p>
+            </div>
+          </div>
+
+          <form id="campaignForm" onsubmit="return false;">
+            <div class="form-body">
+              <div class="form-grid">
+                <!-- Left column -->
+                <div class="form-col">
+                  <div class="form-block">
+                    <div class="form-section-label">Campaign Details</div>
+                    <div class="field">
+                      <label>Name <span class="req">*</span></label>
+                      <input class="input" id="campaignName" placeholder="e.g. December Distribution Alert">
+                    </div>
+                    <div class="field">
+                      <label>Department <span class="req">*</span></label>
+                      <select class="select" id="department"></select>
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Schedule</div>
+                    <div class="radio-cards" id="scheduleCards">
+                      <div class="radio-card selected" data-mode="now">
+                        <div class="rc-title"><span class="rc-check"></span>Schedule Now</div>
+                        <div class="rc-sub">Send immediately upon submit</div>
+                      </div>
+                      <div class="radio-card" data-mode="later">
+                        <div class="rc-title"><span class="rc-check"></span>Schedule Later</div>
+                        <div class="rc-sub">Pick a future date &amp; time</div>
+                      </div>
+                    </div>
+                    <input type="hidden" id="scheduleType" value="now">
+                    <div id="scheduleLaterFields" style="display:none;margin-top:12px">
+                      <input type="datetime-local" class="input" id="scheduledTime">
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Channel</div>
+                    <div class="grid grid-2">
+                      <div class="field">
+                        <label>Campaign Interface <span class="req">*</span></label>
+                        <select class="select" id="interfaceType"></select>
+                      </div>
+                      <div class="field">
+                        <label>Sender ID <span class="req">*</span></label>
+                        <select class="select" id="senderId"></select>
+                      </div>
+                      <div class="field">
+                        <label>Primary Charging Unit</label>
+                        <select class="select" id="primaryUnit"></select>
+                      </div>
+                      <div class="field">
+                        <label>Secondary Charging Unit</label>
+                        <select class="select" id="secondaryUnit"></select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Location</div>
+                    <div class="field">
+                      <label>Target Location</label>
+                      <input class="input" id="targetLocation" placeholder="e.g. Mogadishu, Banadir">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right column -->
+                <div class="form-col">
+                  <div class="form-block">
+                    <div class="form-section-label">Target Audience</div>
+                    <p class="form-section-sub">Upload contacts and craft your campaign content</p>
+                    <div class="file-box-grid">
+                      <div class="file-box dropzone" id="audienceZone">
+                        <span id="audienceZoneIcon"></span>
+                        <div class="fb-title">Upload Audience</div>
+                        <div class="fb-sub">XLSX or CSV · max 50k rows</div>
+                        <input type="file" id="audienceInput" accept=".xlsx,.csv" hidden>
+                        <div class="dz-file" id="audienceFile"></div>
+                      </div>
+                      <button type="button" class="file-box sample" id="downloadSample"></button>
+                    </div>
+                  </div>
+
+                  <div id="voiceBlock" class="form-block">
+                    <div class="form-section-label">Voice Recording</div>
+                    <div class="dropzone voice-zone" id="voiceZone">
+                      <span id="voiceZoneIcon"></span>
+                      <div class="dz-title">Upload voice file (MP3/WAV)</div>
+                      <div class="dz-sub">Used as the OBD message</div>
+                      <input type="file" id="voiceInput" accept=".mp3,.wav" hidden>
+                      <div class="dz-file" id="voiceFile"></div>
+                    </div>
+                  </div>
+
+                  <div id="smsBlock" class="form-block" style="display:none">
+                    <div class="form-section-label">Message</div>
+                    <textarea class="textarea" id="messageText" placeholder="Enter the SMS message text..."></textarea>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Settings</div>
+                    <div class="grid grid-2">
+                      <div class="field">
+                        <label>Retry Count</label>
+                        <input type="number" class="input" id="retryCount" value="3" min="0" max="10">
+                      </div>
+                      <div class="field">
+                        <label>Language</label>
+                        <select class="select" id="language"></select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button type="button" class="btn btn-outline" id="saveDraft"></button>
+              <button type="button" class="btn btn-primary" id="launchBtn"></button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================ CAMPAIGNS =========================== -->
+      <section id="section-campaigns" class="page-section">
+        <div class="page-head">
+          <div><h2>Campaigns</h2><p>All outbound campaigns across interfaces</p></div>
+          <a class="btn btn-primary" href="#create-campaign"></a>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-pill"><div class="sp-label">Total campaigns</div><div class="sp-value" id="campaignCount">0</div></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Interface</th><th>Sender</th><th>Audience</th><th>Status</th><th>Created</th></tr></thead>
+              <tbody id="campaignsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ M-SURVEY ============================ -->
+      <section id="section-m-survey" class="page-section">
+        <div class="breadcrumb">Dashboard / M-Survey Integration / <b>Create Survey</b></div>
+
+        <div class="form-page-card">
+          <div class="form-header">
+            <div class="fh-icon blue" id="msHeaderIcon"></div>
+            <div class="fh-text">
+              <h2>Create Survey</h2>
+              <p>Two-way SMS / IVR survey campaign · M-Survey Integration</p>
+            </div>
+            <button type="button" class="fh-close" id="msClose" aria-label="Close"></button>
+          </div>
+
+          <form id="surveyForm" onsubmit="return false;">
+            <div class="form-body">
+              <div class="form-grid">
+                <!-- Left column -->
+                <div class="form-col">
+                  <div class="form-block">
+                    <div class="form-section-label">Survey Details</div>
+                    <div class="field">
+                      <label>Name <span class="req">*</span></label>
+                      <input class="input" id="surveyName" placeholder="e.g. PDM Q4 — Cash Transfer Verification">
+                    </div>
+                    <div class="field">
+                      <label>Department <span class="req">*</span></label>
+                      <select class="select" id="surveyDepartment"></select>
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Schedule</div>
+                    <div class="radio-cards" id="surveyScheduleCards">
+                      <div class="radio-card selected" data-mode="now">
+                        <div class="rc-title"><span class="rc-check"></span>Schedule Now</div>
+                        <div class="rc-sub">Send immediately upon submit</div>
+                      </div>
+                      <div class="radio-card" data-mode="later">
+                        <div class="rc-title"><span class="rc-check"></span>Schedule Later</div>
+                        <div class="rc-sub">Pick a future date &amp; time</div>
+                      </div>
+                    </div>
+                    <input type="hidden" id="surveyScheduleType" value="now">
+                    <div id="surveyScheduleLaterFields" style="display:none;margin-top:12px">
+                      <input type="datetime-local" class="input" id="surveyScheduledTime">
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Channel</div>
+                    <div class="grid grid-2">
+                      <div class="field">
+                        <label>Campaign Interface <span class="req">*</span></label>
+                        <select class="select" id="surveyInterface"></select>
+                      </div>
+                      <div class="field">
+                        <label>Sender ID <span class="req">*</span></label>
+                        <select class="select" id="surveySender"></select>
+                      </div>
+                      <div class="field">
+                        <label>Primary Charging Unit</label>
+                        <select class="select" id="surveyPrimaryUnit"></select>
+                      </div>
+                      <div class="field">
+                        <label>Secondary Charging Unit</label>
+                        <select class="select" id="surveySecondaryUnit"></select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Location</div>
+                    <div class="field">
+                      <label>Target Location</label>
+                      <input class="input" id="surveyLocation" placeholder="e.g. Mogadishu, Banadir">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right column -->
+                <div class="form-col">
+                  <div class="form-block">
+                    <div class="form-section-label">Target Audience</div>
+                    <p class="form-section-sub">Upload contacts and configure delivery</p>
+                    <div class="file-box-grid">
+                      <div class="file-box dropzone" id="surveyAudienceZone">
+                        <span id="surveyAudienceIcon"></span>
+                        <div class="fb-title">File Upload</div>
+                        <div class="fb-sub">XLSX or CSV · max 50k rows</div>
+                        <input type="file" id="surveyAudienceInput" accept=".xlsx,.csv" hidden>
+                        <div class="dz-file" id="surveyAudienceFile"></div>
+                      </div>
+                      <button type="button" class="file-box sample" id="surveyDownloadSample"></button>
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label">Settings</div>
+                    <div class="grid grid-2">
+                      <div class="field">
+                        <label>Retry Count</label>
+                        <input type="number" class="input" id="surveyRetryCount" value="3" min="0" max="10">
+                      </div>
+                      <div class="field">
+                        <label>Language</label>
+                        <select class="select" id="surveyLanguage"></select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-block">
+                    <div class="form-section-label-row">
+                      <div class="form-section-label">Voice Message</div>
+                      <span class="form-section-hint">MP3 / WAV / OGG · max 5MB</span>
+                    </div>
+                    <p class="form-section-sub">Upload the voice prompt that beneficiaries will hear when they pick up the call.</p>
+                    <div class="dropzone voice-zone" id="surveyVoiceZone">
+                      <div class="voice-icon-badge" id="surveyVoiceIcon"></div>
+                      <div class="dz-title">Click to upload voice file</div>
+                      <div class="dz-sub">or drag and drop · MP3, WAV, OGG</div>
+                      <input type="file" id="surveyVoiceInput" accept=".mp3,.wav,.ogg" hidden>
+                      <div class="dz-file" id="surveyVoiceFile"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button type="button" class="btn btn-outline" id="surveyCancel">Cancel</button>
+              <button type="button" class="btn btn-primary" id="surveySubmit">Submit Survey</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ======================== M-SURVEY REPORTS ======================= -->
+      <section id="section-m-survey-reports" class="page-section">
+        <!-- List view -->
+        <div id="surveyListView" class="stack-8">
+          <div class="page-head">
+            <div style="display:flex;align-items:center;gap:14px">
+              <span class="fh-icon blue" id="srHeaderIcon"></span>
+              <div>
+                <h2>M-Survey Reports</h2>
+                <p>Track survey campaigns by theme. Yes/No responses split from out-of-number reasons (busy, declined, no answer).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-4" id="surveyKpis"></div>
+
+          <div class="card">
+            <div class="filter-bar">
+              <div class="search-input" id="srSearchWrap">
+                <input id="srSearch" type="text" placeholder="Search campaign, theme, channel...">
+              </div>
+              <select class="filter-select" id="srFilterTheme">
+                <option value="">All</option>
+              </select>
+              <button class="btn btn-outline" id="srExport"></button>
+            </div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>Campaign</th><th>Theme</th><th>Channel</th><th>Reached</th><th>Answered</th>
+                    <th>1 — Yes</th><th>2 — No</th><th>No Answer</th><th>Busy</th><th>Declined</th>
+                    <th>Failed</th><th>Status</th><th></th>
+                  </tr>
+                </thead>
+                <tbody id="srTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detail view -->
+        <div id="surveyDetailView" style="display:none"></div>
+      </section>
+
+      <!-- ============================== CRBT ============================= -->
+      <section id="section-crbt" class="page-section">
+        <div class="stack-8">
+          <div class="page-head">
+            <div style="display:flex;align-items:center;gap:14px">
+              <span class="fh-icon blue" id="crbtHeaderIcon"></span>
+              <div>
+                <h2>CRBT — Caller Ring-Back Tones</h2>
+                <p>Register CRBT campaigns by theme (Drought, DRR, Livestock...), upload voice tones, and assign the subscriber list.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <button class="btn btn-outline" id="crbtExport"></button>
+              <button class="btn btn-primary" id="crbtRegister"></button>
+            </div>
+          </div>
+
+          <div class="grid grid-4" id="crbtKpis"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><h3>Registered CRBT Campaigns</h3><p>Each campaign is tagged with the category it was created for.</p></div>
+            </div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Campaign</th><th>Category</th><th>Tone</th><th>Telco</th><th>Audience</th>
+                    <th>Active Users</th><th>Failed</th><th>Success Rate</th><th>Activated</th><th>Status</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="crbtTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= REGISTER CRBT CAMPAIGN MODAL ================== -->
+      <div class="modal-backdrop" id="crbtModal">
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Register CRBT Campaign">
+          <div class="modal-head">
+            <span class="mh-icon" id="crbtModalIcon"></span>
+            <div>
+              <h3>Register CRBT Campaign</h3>
+              <p>Tag a CRBT tone to a campaign category.</p>
+            </div>
+            <button class="modal-close" id="crbtModalClose" aria-label="Close"></button>
+          </div>
+          <form id="crbtForm" onsubmit="return false;">
+            <div class="modal-body">
+              <div class="field">
+                <label class="section-label">Campaign Name</label>
+                <input class="input" id="crbtName" placeholder="e.g. Drought Awareness Q3">
+              </div>
+              <div class="field">
+                <label class="section-label">Category</label>
+                <input class="input" id="crbtCategory" placeholder="e.g. Drought, Cash, Nutrition...">
+              </div>
+              <div class="grid grid-2">
+                <div class="field">
+                  <label class="section-label">Start Date &amp; Time</label>
+                  <input type="datetime-local" class="input" id="crbtStart">
+                </div>
+                <div class="field">
+                  <label class="section-label">End Date &amp; Time</label>
+                  <input type="datetime-local" class="input" id="crbtEnd">
+                </div>
+              </div>
+              <div class="field">
+                <label class="section-label">Telco</label>
+                <select class="select" id="crbtTelco">
+                  <option>Hormuud</option><option>Somnet</option><option>Telesom</option>
+                  <option>Golis</option><option>Nationlink</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="section-label">Voice Tone</label>
+                <div class="dropzone" id="crbtToneZone">
+                  <span id="crbtToneIcon"></span>
+                  <div class="dz-title">Upload voice file</div>
+                  <div class="dz-sub">MP3 or WAV · max 5MB</div>
+                  <input type="file" id="crbtToneInput" accept=".mp3,.wav" hidden>
+                  <div class="dz-file" id="crbtToneFile"></div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="section-label">Subscriber List</label>
+                <div class="dropzone" id="crbtAudienceZone">
+                  <span id="crbtAudienceIcon"></span>
+                  <div class="dz-title">Upload subscriber list</div>
+                  <div class="dz-sub">XLSX or CSV · max 50k rows</div>
+                  <input type="file" id="crbtAudienceInput" accept=".xlsx,.csv" hidden>
+                  <div class="dz-file" id="crbtAudienceFile"></div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-foot">
+              <button type="button" class="btn btn-outline" id="crbtCancel">Cancel</button>
+              <button type="button" class="btn btn-primary" id="crbtSubmit"></button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ====================== VERIFIED CALLER ID ======================= -->
+      <section id="section-verified-caller-id" class="page-section">
+        <div class="page-head"><div><h2>Verified Caller ID</h2><p>Trusted outbound identity management</p></div></div>
+        <div class="grid grid-2">
+          <div class="card card-pad">
+            <h3>Verified Sender IDs</h3>
+            <div class="table-wrap" style="margin-top:12px">
+              <table class="data"><thead><tr><th>Sender ID</th><th>Interface</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td><b>WFP-OPS</b></td><td>OBD</td><td><span class="badge healthy">Verified</span></td></tr>
+                  <tr><td><b>WFP-SOM</b></td><td>SMS</td><td><span class="badge healthy">Verified</span></td></tr>
+                  <tr><td><b>WFP-CASH</b></td><td>SMS</td><td><span class="badge pending">Pending</span></td></tr>
+                  <tr><td><b>WFP-NUTR</b></td><td>OBD</td><td><span class="badge healthy">Verified</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card card-pad">
+            <h3>Whitelist</h3>
+            <p class="hint" style="margin-top:8px">Add verified caller identities below.</p>
+            <input class="input" placeholder="Enter caller ID" style="margin-top:12px">
+            <button class="btn btn-primary" style="margin-top:12px">Add to whitelist</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== BULK EMAIL ========================== -->
+      <section id="section-bulk-email" class="page-section">
+        <div class="page-head"><div><h2>Bulk Email</h2><p>Mass email dispatch for reports and alerts</p></div></div>
+        <div class="grid grid-2">
+          <div class="card card-pad">
+            <h3>Compose</h3>
+            <div class="field" style="margin-top:12px"><label>Subject</label><input class="input" placeholder="Monthly programme update"></div>
+            <div class="field"><label>Recipients list</label><input class="input" placeholder="programme-leads@wfp.org"></div>
+            <div class="field"><label>Message</label><textarea class="textarea" placeholder="Write your email..."></textarea></div>
+            <button class="btn btn-primary" onclick="toast('Bulk email queued for delivery','success','Bulk Email')">Queue campaign</button>
+          </div>
+          <div class="card card-pad">
+            <h3>Delivery stats</h3>
+            <div class="kpi-value" style="color:#0066FF">12,480</div>
+            <div class="kpi-sub">Emails sent this month</div>
+            <div class="progress" style="margin-top:16px"><span style="width:96%;background:#10B981"></span></div>
+            <div class="kpi-sub">96.2% delivered</div>
+            <div class="progress" style="margin-top:10px"><span style="width:3.1%;background:#EF4444"></span></div>
+            <div class="kpi-sub">3.1% bounced</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================== eSIM / SIM =========================== -->
+      <section id="section-esim-sim" class="page-section">
+        <div class="page-head"><div><h2>eSIM / SIM</h2><p>SIM lifecycle management for field devices</p></div></div>
+        <div class="stat-strip" id="simStats"></div>
+        <div class="card chart-card tall">
+          <div class="card-head"><div><h3>Weekly SIM Breakdown</h3><p>eSIM vs Physical vs Cancelled</p></div></div>
+          <div class="card-body"><canvas id="chartSimPage"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ============================ REPORTS ============================ -->
+      <section id="section-reports" class="page-section">
+        <div class="page-head">
+          <div><h2>Reports</h2><p>Aggregated delivery, answer and programme performance</p></div>
+          <a class="btn btn-primary" href="/api/reports/export"></a>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:18px">
+          <div class="card">
+            <div class="card-head"><h3>By Programme</h3></div>
+            <div class="table-wrap">
+              <table class="data"><thead><tr><th>Programme</th><th>Total</th><th>Answered</th><th>Avg duration</th></tr></thead>
+                <tbody id="reportProgrammeBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>By Sender</h3></div>
+            <div class="table-wrap">
+              <table class="data"><thead><tr><th>Sender</th><th>Total records</th></tr></thead>
+                <tbody id="reportSenderBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Call Records</h3>
+            <input class="filter-input" id="reportsSearch" placeholder="Search number, status..." style="min-width:220px">
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Number</th><th>Status</th><th>Interface</th><th>Programme</th><th>Location</th><th>Duration</th><th>Date</th></tr></thead>
+              <tbody id="recordsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================= INTEGRATIONS ========================== -->
+      <section id="section-integrations" class="page-section">
+        <div class="page-head">
+          <div><h2>Integrations</h2><p>Connected data-collection and messaging platforms</p></div>
+          <div class="live-badge" style="background:#e6f0ff;color:#0052cc"><span class="status-dot" id="sysDot"></span><span id="sysStatus">Checking…</span></div>
+        </div>
+        <div class="grid grid-3" id="integrationsGrid"></div>
+      </section>
+
+      <!-- =========================== HELPDESK ============================ -->
+      <section id="section-helpdesk" class="page-section">
+        <div class="page-head"><div><h2>Helpdesk 24/7</h2><p>Round-the-clock support for telecom operations</p></div></div>
+        <div class="grid grid-2">
+          <div class="card card-pad">
+            <h3>Raise a ticket</h3>
+            <form onsubmit="return Modules.createTicket(event)" style="margin-top:12px">
+              <div class="field"><label>Subject</label><input class="input" id="ticketSubject" placeholder="Describe the issue"></div>
+              <div class="field"><label>Priority</label>
+                <select class="select"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select>
+              </div>
+              <div class="field"><label>Details</label><textarea class="textarea" placeholder="Add context..."></textarea></div>
+              <button class="btn btn-primary" type="submit">Submit ticket</button>
+            </form>
+          </div>
+          <div class="card card-pad">
+            <h3>Emergency contacts</h3>
+            <div class="stat-pill" style="margin-top:12px;display:block"><div class="sp-label">Duty engineer</div><div class="sp-value">+252 61 000 0000</div></div>
+            <div class="stat-pill" style="margin-top:12px;display:block"><div class="sp-label">NOC hotline</div><div class="sp-value">+252 61 111 1111</div></div>
+            <div class="stat-pill" style="margin-top:12px;display:block"><div class="sp-label">Email</div><div class="sp-value" style="font-size:15px">noc@wfp-somalia.org</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================= ACTIVITY LOGS ========================= -->
+      <section id="section-activity-logs" class="page-section">
+        <div class="page-head"><div><h2>Activity Logs</h2><p>Audit trail of platform actions and notifications</p></div></div>
+        <div class="grid grid-3" style="align-items:start">
+          <div class="card" style="grid-column:span 2">
+            <div class="card-head"><h3>Recent Activity</h3></div>
+            <div class="table-wrap">
+              <table class="data"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Level</th></tr></thead>
+                <tbody id="logsBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="section-title">Notifications</div>
+            <div id="notificationsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== SETTINGS ============================ -->
+      <section id="section-settings" class="page-section">
+        <div class="page-head"><div><h2>Settings</h2><p>Platform configuration and preferences</p></div></div>
+        <div class="card" style="max-width:760px">
+          <form onsubmit="return Modules.saveSettings(event)">
+            <div class="card-head"><h3>General</h3></div>
+            <div class="card-body">
+              <div class="grid grid-2">
+                <div class="field"><label>Organisation</label><input class="input" value="World Food Programme — Somalia"></div>
+                <div class="field"><label>Timezone</label><select class="select"><option>EAT (UTC+3)</option><option>UTC</option></select></div>
+                <div class="field"><label>Default Language</label><select class="select"><option>English</option><option>Somali</option><option>Arabic</option></select></div>
+                <div class="field"><label>Default Retry Count</label><input class="input" type="number" value="3"></div>
+              </div>
+              <div class="field"><label>Alert email</label><input class="input" value="noc@wfp-somalia.org"></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+  <script src="/static/js/create-campaign.js"></script>
+  <script src="/static/js/m-survey.js"></script>
+  <script src="/static/js/surveys.js"></script>
+  <script src="/static/js/crbt.js"></script>
+  <script src="/static/js/modules.js"></script>
+  <script>
+    /* populate static icon / label slots once the page is ready */
+    document.addEventListener("DOMContentLoaded", () => {
+      const slots = {
+        exportReport: icon("download") + " Export Report",
+        resetFilters: icon("reset") + " Reset Filter",
+        ccHeaderIcon: icon("megaphone"),
+        msHeaderIcon: icon("survey"),
+        msClose: icon("x"),
+        audienceZoneIcon: icon("upload"),
+        voiceZoneIcon: icon("upload"),
+        downloadSample: icon("download") + '<div class="fb-title">Sample XLSX</div><div class="fb-sub">Download template</div>',
+        saveDraft: "Save as Draft",
+        launchBtn: icon("send") + " Launch Campaign",
+        surveyAudienceIcon: icon("upload"),
+        surveyVoiceIcon: icon("upload"),
+        surveyDownloadSample: icon("download") + '<div class="fb-title">Sample XLSX</div><div class="fb-sub">Download template</div>',
+        srHeaderIcon: icon("chart"),
+        srExport: icon("download") + " Export CSV",
+        crbtHeaderIcon: icon("signal"),
+        crbtExport: icon("download") + " Export Report",
+        crbtRegister: icon("plus") + " Register CRBT Campaign",
+        crbtModalIcon: icon("signal"),
+        crbtModalClose: icon("x"),
+        crbtToneIcon: icon("upload"),
+        crbtAudienceIcon: icon("upload"),
+        crbtSubmit: icon("signal") + " Register Campaign",
+      };
+      Object.entries(slots).forEach(([id, html]) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      });
+      const dateField = document.getElementById("dateField");
+      if (dateField) dateField.insertAdjacentHTML("afterbegin", icon("calendar"));
+      document.querySelectorAll('a[href="#create-campaign"]').forEach((a) => {
+        a.innerHTML = icon("plus") + " New Campaign";
+      });
+      document.querySelectorAll('a[href="/api/reports/export"]').forEach((a) => {
+        a.innerHTML = icon("download") + " Export CSV";
+      });
+    });
+  </script>
+</body>
+</html>

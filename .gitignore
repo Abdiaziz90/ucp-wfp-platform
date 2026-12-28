@@ -1,0 +1,28 @@
+# Database & uploads
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+backend/uploads/
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+
+# Python virtual environments & cache
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+.next/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
