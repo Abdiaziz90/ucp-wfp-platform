@@ -32,6 +32,7 @@ import { Route as SettingsDepartmentsRouteImport } from './routes/settings.depar
 import { Route as SettingsSenderIdsRouteImport } from './routes/settings.sender-ids'
 import { Route as SettingsUnitsRouteImport } from './routes/settings.units'
 import { Route as SettingsUsersRouteImport } from './routes/settings.users'
+import { Route as VerifiedCallerIdRegisterRouteImport } from './routes/verified-caller-id.register'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -148,6 +149,12 @@ const SettingsUsersRoute = SettingsUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => SettingsRoute,
 } as any)
+const VerifiedCallerIdRegisterRoute =
+  VerifiedCallerIdRegisterRouteImport.update({
+    id: '/register',
+    path: '/register',
+    getParentRoute: () => VerifiedCallerIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -164,7 +171,7 @@ export interface FileRoutesByFullPath {
   '/reports': typeof ReportsRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
   '/survey': typeof SurveyRoute
-  '/verified-caller-id': typeof VerifiedCallerIdRoute
+  '/verified-caller-id': typeof VerifiedCallerIdRouteWithChildren
   '/campaign/manage': typeof CampaignManageRoute
   '/reports/campaign': typeof ReportsCampaignRoute
   '/reports/records': typeof ReportsRecordsRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/settings/sender-ids': typeof SettingsSenderIdsRoute
   '/settings/units': typeof SettingsUnitsRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/verified-caller-id/register': typeof VerifiedCallerIdRegisterRoute
   '/reports/': typeof ReportsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -188,7 +196,7 @@ export interface FileRoutesByTo {
   '/purchase-order': typeof PurchaseOrderRoute
   '/settings': typeof SettingsRouteWithChildren
   '/survey': typeof SurveyRoute
-  '/verified-caller-id': typeof VerifiedCallerIdRoute
+  '/verified-caller-id': typeof VerifiedCallerIdRouteWithChildren
   '/campaign/manage': typeof CampaignManageRoute
   '/reports/campaign': typeof ReportsCampaignRoute
   '/reports/records': typeof ReportsRecordsRoute
@@ -196,6 +204,7 @@ export interface FileRoutesByTo {
   '/settings/sender-ids': typeof SettingsSenderIdsRoute
   '/settings/units': typeof SettingsUnitsRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/verified-caller-id/register': typeof VerifiedCallerIdRegisterRoute
   '/reports': typeof ReportsIndexRoute
 }
 export interface FileRoutesById {
@@ -214,7 +223,7 @@ export interface FileRoutesById {
   '/reports': typeof ReportsRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
   '/survey': typeof SurveyRoute
-  '/verified-caller-id': typeof VerifiedCallerIdRoute
+  '/verified-caller-id': typeof VerifiedCallerIdRouteWithChildren
   '/campaign/manage': typeof CampaignManageRoute
   '/reports/campaign': typeof ReportsCampaignRoute
   '/reports/records': typeof ReportsRecordsRoute
@@ -222,6 +231,7 @@ export interface FileRoutesById {
   '/settings/sender-ids': typeof SettingsSenderIdsRoute
   '/settings/units': typeof SettingsUnitsRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/verified-caller-id/register': typeof VerifiedCallerIdRegisterRoute
   '/reports/': typeof ReportsIndexRoute
 }
 export interface FileRouteTypes {
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/settings/sender-ids'
     | '/settings/units'
     | '/settings/users'
+    | '/verified-caller-id/register'
     | '/reports/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/settings/sender-ids'
     | '/settings/units'
     | '/settings/users'
+    | '/verified-caller-id/register'
     | '/reports'
   id:
     | '__root__'
@@ -298,6 +310,7 @@ export interface FileRouteTypes {
     | '/settings/sender-ids'
     | '/settings/units'
     | '/settings/users'
+    | '/verified-caller-id/register'
     | '/reports/'
   fileRoutesById: FileRoutesById
 }
@@ -316,7 +329,7 @@ export interface RootRouteChildren {
   ReportsRoute: typeof ReportsRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
   SurveyRoute: typeof SurveyRoute
-  VerifiedCallerIdRoute: typeof VerifiedCallerIdRoute
+  VerifiedCallerIdRoute: typeof VerifiedCallerIdRouteWithChildren
   CampaignManageRoute: typeof CampaignManageRoute
 }
 
@@ -483,6 +496,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsUsersRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/verified-caller-id/register': {
+      id: '/verified-caller-id/register'
+      path: '/register'
+      fullPath: '/verified-caller-id/register'
+      preLoaderRoute: typeof VerifiedCallerIdRegisterRouteImport
+      parentRoute: typeof VerifiedCallerIdRoute
+    }
   }
 }
 
@@ -519,6 +539,17 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
   SettingsRouteChildren,
 )
 
+interface VerifiedCallerIdRouteChildren {
+  VerifiedCallerIdRegisterRoute: typeof VerifiedCallerIdRegisterRoute
+}
+
+const VerifiedCallerIdRouteChildren: VerifiedCallerIdRouteChildren = {
+  VerifiedCallerIdRegisterRoute: VerifiedCallerIdRegisterRoute,
+}
+
+const VerifiedCallerIdRouteWithChildren =
+  VerifiedCallerIdRoute._addFileChildren(VerifiedCallerIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityLogsRoute: ActivityLogsRoute,
@@ -534,7 +565,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportsRoute: ReportsRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
   SurveyRoute: SurveyRoute,
-  VerifiedCallerIdRoute: VerifiedCallerIdRoute,
+  VerifiedCallerIdRoute: VerifiedCallerIdRouteWithChildren,
   CampaignManageRoute: CampaignManageRoute,
 }
 export const routeTree = rootRouteImport

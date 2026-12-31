@@ -265,3 +265,39 @@ class HealthResponse(BaseModel):
 class MessageResponse(BaseModel):
     status: str = "success"
     detail: str
+
+
+# --------------------------------------------------------------------------- #
+# Corporate Verified Caller ID
+# --------------------------------------------------------------------------- #
+class CorporateCallerIdNumberOut(ORMModel):
+    id: int
+    registration_id: int
+    phone_number: str
+    name: str | None = None
+    calleridname: str | None = None
+
+
+class CorporateCallerIdRegistrationOut(ORMModel):
+    id: int
+    reference: str
+    charging_method: str
+    offer_code: str
+    offer_label: str
+    notification_start_time: str
+    notification_end_time: str
+    charging_option: str
+    charging_option_label: str
+    admin_number: str
+    company_name: str
+    status_message: str
+    upload_file_name: str
+    numbers_count: int
+    charge_amount: float | None = None
+    charge_currency: str | None = None
+    renewal_cycle_days: int | None = None
+    auto_renew: bool
+    next_renewal_at: date | None = None
+    status: str
+    created_at: datetime
+    numbers: list[CorporateCallerIdNumberOut] = Field(default_factory=list)

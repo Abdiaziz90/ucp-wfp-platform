@@ -140,6 +140,7 @@ export function permForPath(pathname: string): Perm | null {
     case "/crbt":
       return "crbt";
     case "/verified-caller-id":
+    case "/verified-caller-id/register":
       return "caller-id";
     case "/bulk-email":
       return "bulk-email";

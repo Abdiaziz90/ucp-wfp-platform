@@ -1,11 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { verifiedCallerIds, type VerifiedCallerID } from "@/lib/telecom-data";
+import {
+  listCorporateCallerIdRegistrations,
+  type CorporateCallerIdRegistration,
+} from "@/lib/caller-id-api";
 import { downloadCSV, toCSV } from "@/lib/csv";
 import {
   PhoneOutgoing, Plus, Search, FileDown, CheckCircle2, Clock, XCircle,
-  ShieldCheck, PhoneCall,
+  ShieldCheck, PhoneCall, AlertCircle, X, Eye,
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell,
@@ -14,13 +18,49 @@ import {
 export const Route = createFileRoute("/verified-caller-id")({ component: Page });
 function Page() { return <AppShell><Body /></AppShell>; }
 
+type Row = VerifiedCallerID & { registration?: CorporateCallerIdRegistration };
+
+function toRow(reg: CorporateCallerIdRegistration): Row {
+  return {
+    id: reg.reference,
+    displayName: reg.company_name,
+    displayNumber: reg.admin_number,
+    realNumber: reg.admin_number,
+    programme: reg.offer_label,
+    telco: reg.charging_method,
+    status: reg.status,
+    createdAt: reg.created_at.slice(0, 10),
+    callsMade: 0,
+    callsAnswered: 0,
+    registration: reg,
+  };
+}
+
 function Body() {
-  const [list, setList] = useState<VerifiedCallerID[]>(verifiedCallerIds);
+  const location = useLocation();
+  const flash = (location.state as { flash?: string } | null)?.flash;
+  const [list, setList] = useState<Row[]>(verifiedCallerIds);
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState<CorporateCallerIdRegistration | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    listCorporateCallerIdRegistrations()
+      .then((regs) => {
+        if (active) setList([...regs.map(toRow), ...verifiedCallerIds]);
+      })
+      .catch((e: unknown) => {
+        if (active) setLoadError(e instanceof Error ? e.message : "Failed to load corporate registrations");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => list.filter(v =>
-    [v.displayName, v.displayNumber, v.realNumber, v.programme, v.telco].join(" ").toLowerCase().includes(q.toLowerCase())
+    [v.id, v.displayName, v.displayNumber, v.realNumber, v.programme, v.telco, v.registration?.charging_option_label]
+      .join(" ").toLowerCase().includes(q.toLowerCase())
   ), [list, q]);
 
   const totals = useMemo(() => ({
@@ -41,16 +81,13 @@ function Body() {
         Status: v.status, "Created": v.createdAt, "Calls Made": v.callsMade,
         "Calls Answered": v.callsAnswered,
         "Answer Rate %": v.callsMade ? ((v.callsAnswered / v.callsMade) * 100).toFixed(2) : "0",
+        "Charging Method": v.registration?.charging_method ?? "",
+        "Charging Option": v.registration?.charging_option_label ?? "",
+        "Notification Window": v.registration
+          ? `${v.registration.notification_start_time}-${v.registration.notification_end_time}` : "",
+        "Admin Number": v.registration?.admin_number ?? "",
+        "Numbers Uploaded": v.registration?.numbers_count ?? "",
       }))));
-  };
-
-  const add = (v: Omit<VerifiedCallerID, "id" | "createdAt" | "callsMade" | "callsAnswered" | "status">) => {
-    setList(arr => [{
-      ...v, id: `VID-${String(arr.length + 1).padStart(3, "0")}`,
-      createdAt: new Date().toISOString().slice(0, 10),
-      callsMade: 0, callsAnswered: 0, status: "Pending",
-    }, ...arr]);
-    setOpen(false);
   };
 
   return (
@@ -69,11 +106,27 @@ function Body() {
           <button onClick={exportCsv} className="h-10 px-4 rounded-lg border border-border text-sm font-medium inline-flex items-center gap-2 hover:bg-accent">
             <FileDown className="h-4 w-4" /> Export
           </button>
-          <button onClick={() => setOpen(true)} className="h-10 px-5 rounded-lg bg-brand text-brand-foreground text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 shadow-sm shadow-brand/30">
+          <Link to="/verified-caller-id/register" className="h-10 px-5 rounded-lg bg-brand text-brand-foreground text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 shadow-sm shadow-brand/30">
             <Plus className="h-4 w-4" /> Register Caller ID
-          </button>
+          </Link>
         </div>
       </div>
+
+      {flash && (
+        <div className="rounded-xl border border-success/30 bg-success/5 p-4 flex items-center gap-3 text-sm">
+          <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
+          <span className="text-foreground font-medium flex-1">{flash}</span>
+          <button type="button" onClick={() => window.history.replaceState(null, "", "/verified-caller-id")}
+            aria-label="Dismiss" className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 flex items-center gap-3 text-sm">
+          <AlertCircle className="h-5 w-5 text-destructive shrink-0" />
+          <span className="text-destructive">{loadError}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <Stat label="Registered" value={totals.total} color="var(--brand)" icon={<ShieldCheck className="h-4 w-4" />} />
@@ -117,7 +170,7 @@ function Body() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-2 text-xs text-muted-foreground uppercase tracking-wider">
-              <tr>{["ID", "Display Name", "Displayed Number", "Real Number", "Programme", "Telco", "Calls", "Answered", "Answer Rate", "Status", "Created"].map(h =>
+              <tr>{["ID", "Display Name", "Displayed Number", "Real Number", "Programme", "Telco", "Calls", "Answered", "Answer Rate", "Status", "Created", ""].map(h =>
                 <th key={h} className="text-left px-4 py-3 whitespace-nowrap">{h}</th>
               )}</tr>
             </thead>
@@ -146,6 +199,14 @@ function Body() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{v.createdAt}</td>
+                    <td className="px-4 py-3 text-right">
+                      {v.registration && (
+                        <button type="button" onClick={() => setDetail(v.registration!)} title="View corporate registration"
+                          className="h-8 w-8 grid place-items-center rounded-lg border border-border hover:bg-accent text-muted-foreground hover:text-brand">
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
@@ -154,98 +215,70 @@ function Body() {
         </div>
       </div>
 
-      {open && <RegisterModal onClose={() => setOpen(false)} onAdd={add} />}
+      {detail && <RegistrationDetails reg={detail} onClose={() => setDetail(null)} />}
     </div>
   );
 }
 
-function RegisterModal({ onClose, onAdd }: { onClose: () => void; onAdd: (v: any) => void }) {
-  const [form, setForm] = useState({
-    displayName: "WFP Somalia", displayNumber: "", realNumber: "",
-    programme: "Cash Operations", telco: "Hormuud",
-  });
-  const [mode, setMode] = useState<"single" | "multiple">("single");
-  const [csv, setCsv] = useState<File | null>(null);
-
-  const submit = () => {
-    if (mode === "single") onAdd(form);
-    else onAdd({ ...form, realNumber: csv ? `CSV:${csv.name}` : "", displayNumber: form.displayNumber || "(bulk)" });
-  };
-
+function RegistrationDetails({ reg, onClose }: { reg: CorporateCallerIdRegistration; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm grid place-items-center p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-surface border border-border shadow-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-brand/10 text-brand grid place-items-center"><ShieldCheck className="h-5 w-5" /></div>
-          <div>
-            <h2 className="font-semibold">Register Verified Caller ID</h2>
-            <p className="text-xs text-muted-foreground">Customize what beneficiaries see on their phone when WFP calls.</p>
-          </div>
-        </div>
-        <div className="space-y-3">
-          <Field label="Display Name">
-            <input value={form.displayName} maxLength={20} onChange={(e) => setForm({ ...form, displayName: e.target.value })} placeholder="e.g. WFP Somalia" className={inputCls} />
-          </Field>
-          <Field label="Number Type">
-            <div className="grid grid-cols-2 gap-2">
-              {([["single", "Single Number"], ["multiple", "Multiple Numbers (CSV)"]] as const).map(([v, l]) => (
-                <label key={v} className={`flex items-center gap-2 h-11 px-3 rounded-lg border-2 cursor-pointer text-sm font-medium ${
-                  mode === v ? "border-brand bg-brand/5 text-brand" : "border-border text-foreground"
-                }`}>
-                  <input type="radio" name="numType" value={v} checked={mode === v} onChange={() => setMode(v)}
-                    className="h-4 w-4 accent-brand" />
-                  {l}
-                </label>
-              ))}
+      <div onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl rounded-2xl bg-surface border border-border shadow-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-brand/10 text-brand grid place-items-center"><ShieldCheck className="h-5 w-5" /></div>
+            <div>
+              <h2 className="font-semibold">{reg.reference} · {reg.company_name}</h2>
+              <p className="text-xs text-muted-foreground">Corporate Verified Caller ID Registration</p>
             </div>
-          </Field>
-
-          {mode === "single" ? (
-            <Field label="Number to Mask">
-              <input placeholder="+25261xxxxxxx" value={form.realNumber} onChange={(e) => setForm({ ...form, realNumber: e.target.value })} className={inputCls} />
-            </Field>
-          ) : (
-            <Field label="Upload CSV of Numbers to Mask">
-              <label className="flex items-center gap-3 h-11 px-3 rounded-lg border-2 border-dashed border-border cursor-pointer hover:border-brand">
-                <FileDown className="h-4 w-4 text-muted-foreground rotate-180" />
-                <span className="text-sm flex-1 truncate">{csv ? csv.name : "Upload CSV (one number per row)"}</span>
-                <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={(e) => setCsv(e.target.files?.[0] ?? null)} />
-              </label>
-            </Field>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Programme">
-              <select value={form.programme} onChange={(e) => setForm({ ...form, programme: e.target.value })} className={inputCls}>
-                {["Baxnano", "VAM", "Relief"].map(p => <option key={p}>{p}</option>)}
-              </select>
-            </Field>
-            <Field label="Telco">
-              <select value={form.telco} onChange={(e) => setForm({ ...form, telco: e.target.value })} className={inputCls}>
-                {["Hormuud", "Somnet", "Telesom", "Golis"].map(t => <option key={t}>{t}</option>)}
-              </select>
-            </Field>
           </div>
-        </div>
-        <div className="rounded-lg bg-info/5 border border-info/20 p-3 text-xs text-foreground">
-          <span className="font-semibold text-info">Note:</span> Telco approval may take 24–48 hours before the display name is live.
-        </div>
-        <div className="flex gap-2">
-          <button onClick={onClose} className="flex-1 h-10 rounded-lg border border-border text-sm font-medium">Cancel</button>
-          <button onClick={submit} disabled={mode === "multiple" ? !csv : !form.realNumber}
-            className="flex-1 h-10 rounded-lg bg-brand text-brand-foreground text-sm font-semibold disabled:opacity-50">
-            Submit for Approval
+          <button type="button" onClick={onClose} className="h-8 w-8 grid place-items-center rounded-lg hover:bg-accent text-muted-foreground">
+            <X className="h-4 w-4" />
           </button>
         </div>
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <Detail label="Charging Method" value={reg.charging_method} />
+          <Detail label="Offer" value={reg.offer_label} />
+          <Detail label="Notification Window" value={`${reg.notification_start_time} – ${reg.notification_end_time}`} />
+          <Detail label="Charging Option" value={reg.charging_option_label} />
+          <Detail label="Admin Number" value={reg.admin_number} mono />
+          <Detail label="Uploaded Numbers" value={`${reg.numbers_count} (${reg.upload_file_name})`} />
+          <Detail label="Charge" value={reg.charge_amount != null ? `${reg.charge_amount} ${reg.charge_currency ?? ""}`.trim() : "—"} />
+          <Detail label="Next Renewal" value={reg.auto_renew && reg.next_renewal_at ? `${reg.next_renewal_at} (auto)` : reg.next_renewal_at ?? "—"} />
+        </div>
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">Status Message</div>
+          <div className="rounded-lg bg-surface-2 border border-border p-3 text-sm whitespace-pre-wrap">{reg.status_message}</div>
+        </div>
+        {reg.numbers.length > 0 && (
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">Registered Numbers</div>
+            <div className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border">
+              {reg.numbers.map((n) => (
+                <div key={n.id} className="px-3 py-2 text-xs flex items-center justify-between gap-3">
+                  <span className="font-mono text-brand">{n.phone_number}</span>
+                  <span className="text-muted-foreground truncate">{[n.name, n.calleridname].filter(Boolean).join(" · ")}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-const inputCls = "w-full h-11 px-3.5 rounded-lg border border-border bg-surface text-sm outline-none focus:ring-2 focus:ring-ring/40";
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{label}</label>{children}</div>;
+function Detail({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div>
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className={`mt-1 font-medium ${mono ? "font-mono" : ""}`}>{value}</div>
+    </div>
+  );
 }
+
+const inputCls = "w-full h-11 px-3.5 rounded-lg border border-border bg-surface text-sm outline-none focus:ring-2 focus:ring-ring/40";
 function Stat({ label, value, color, icon }: { label: string; value: string | number; color: string; icon?: React.ReactNode }) {
   return (
     <div className="rounded-2xl bg-surface border border-border p-4 relative overflow-hidden">

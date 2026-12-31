@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from app import models
 from app.config import FRONTEND_DIR, WEBAPP_DIST, settings
 from app.database import SessionLocal, init_db
-from app.routers import auth, billing, campaigns, crbt, dashboard, integrations, records, reports, source, surveys
+from app.routers import auth, billing, campaigns, caller_id, crbt, dashboard, integrations, records, reports, source, surveys
 from app.routers import settings as settings_router
 from app.schemas import HealthResponse, MessageResponse
 from app.services.seed_service import ensure_seeded
@@ -54,6 +54,7 @@ app.include_router(source.router)
 app.include_router(billing.router)
 app.include_router(auth.router)
 app.include_router(settings_router.router)
+app.include_router(caller_id.router)
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["system"])

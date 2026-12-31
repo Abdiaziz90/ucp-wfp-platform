@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     String,
     Text,
     func,
@@ -224,3 +225,65 @@ class Notification(Base):
     level: Mapped[str] = mapped_column(String(20), nullable=False, default="info")
     is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+
+
+class CallerIdServiceConfig(Base):
+    """Backend-owned configuration for the Corporate Verified Caller ID service."""
+
+    __tablename__ = "caller_id_service_config"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+class CorporateCallerIdRegistration(Base):
+    """A corporate Verified Caller ID subscription registration."""
+
+    __tablename__ = "corporate_caller_id_registrations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    reference: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
+    charging_method: Mapped[str] = mapped_column(String(80), nullable=False)
+    offer_code: Mapped[str] = mapped_column(String(80), nullable=False)
+    offer_label: Mapped[str] = mapped_column(String(160), nullable=False)
+    notification_start_time: Mapped[str] = mapped_column(String(5), nullable=False)
+    notification_end_time: Mapped[str] = mapped_column(String(5), nullable=False)
+    charging_option: Mapped[str] = mapped_column(String(80), nullable=False)
+    charging_option_label: Mapped[str] = mapped_column(String(160), nullable=False)
+    admin_number: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    company_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    status_message: Mapped[str] = mapped_column(Text, nullable=False)
+    upload_file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    upload_file_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    numbers_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    charge_amount: Mapped[float | None] = mapped_column(Float, nullable=True)
+    charge_currency: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    renewal_cycle_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    auto_renew: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    next_renewal_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="Pending", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+
+    numbers: Mapped[list["CorporateCallerIdNumber"]] = relationship(
+        "CorporateCallerIdNumber", back_populates="registration", cascade="all, delete-orphan"
+    )
+
+
+class CorporateCallerIdNumber(Base):
+    """An individual number included in a corporate Caller ID registration."""
+
+    __tablename__ = "corporate_caller_id_numbers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    registration_id: Mapped[int] = mapped_column(
+        ForeignKey("corporate_caller_id_registrations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    phone_number: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    calleridname: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    registration: Mapped["CorporateCallerIdRegistration"] = relationship(
+        "CorporateCallerIdRegistration", back_populates="numbers"
+    )

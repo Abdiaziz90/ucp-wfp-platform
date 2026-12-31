@@ -322,6 +322,9 @@ def seed_database(db: Session, force: bool = False) -> dict:
 
 def ensure_seeded(db: Session) -> None:
     """Seed automatically on first boot if the database is empty."""
+    from app.services.caller_id_service import ensure_caller_id_config
+
     count = db.execute(select(func.count()).select_from(models.CampaignRecord)).scalar_one()
     if count == 0:
         seed_database(db, force=False)
+    ensure_caller_id_config(db)

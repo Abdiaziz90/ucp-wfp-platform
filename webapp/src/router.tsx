@@ -11,6 +11,9 @@ export const getRouter = () =>
   });
 
 declare module "@tanstack/react-router" {
+  interface HistoryState {
+    flash?: string;
+  }
   interface Register {
     router: ReturnType<typeof getRouter>;
   }
