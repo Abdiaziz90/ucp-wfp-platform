@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { AppShell } from "@/components/AppShell";
 import {
   getCallerIdConfig,
   normalizePhone,
@@ -15,11 +14,7 @@ import {
   PhoneOutgoing, RotateCcw, ShieldCheck, Upload, X,
 } from "lucide-react";
 
-export const Route = createFileRoute("/verified-caller-id/register")({ component: RegisterCallerId });
-
-function RegisterCallerId() {
-  return <AppShell><Body /></AppShell>;
-}
+export const Route = createFileRoute("/verified-caller-id/register")({ component: Body });
 
 interface FormState {
   charging_method: string;

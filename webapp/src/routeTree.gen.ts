@@ -32,6 +32,7 @@ import { Route as SettingsDepartmentsRouteImport } from './routes/settings.depar
 import { Route as SettingsSenderIdsRouteImport } from './routes/settings.sender-ids'
 import { Route as SettingsUnitsRouteImport } from './routes/settings.units'
 import { Route as SettingsUsersRouteImport } from './routes/settings.users'
+import { Route as VerifiedCallerIdIndexRouteImport } from './routes/verified-caller-id.index'
 import { Route as VerifiedCallerIdRegisterRouteImport } from './routes/verified-caller-id.register'
 
 const IndexRoute = IndexRouteImport.update({
@@ -149,6 +150,11 @@ const SettingsUsersRoute = SettingsUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => SettingsRoute,
 } as any)
+const VerifiedCallerIdIndexRoute = VerifiedCallerIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => VerifiedCallerIdRoute,
+} as any)
 const VerifiedCallerIdRegisterRoute =
   VerifiedCallerIdRegisterRouteImport.update({
     id: '/register',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/settings/users': typeof SettingsUsersRoute
   '/verified-caller-id/register': typeof VerifiedCallerIdRegisterRoute
   '/reports/': typeof ReportsIndexRoute
+  '/verified-caller-id/': typeof VerifiedCallerIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -196,7 +203,6 @@ export interface FileRoutesByTo {
   '/purchase-order': typeof PurchaseOrderRoute
   '/settings': typeof SettingsRouteWithChildren
   '/survey': typeof SurveyRoute
-  '/verified-caller-id': typeof VerifiedCallerIdRouteWithChildren
   '/campaign/manage': typeof CampaignManageRoute
   '/reports/campaign': typeof ReportsCampaignRoute
   '/reports/records': typeof ReportsRecordsRoute
@@ -206,6 +212,7 @@ export interface FileRoutesByTo {
   '/settings/users': typeof SettingsUsersRoute
   '/verified-caller-id/register': typeof VerifiedCallerIdRegisterRoute
   '/reports': typeof ReportsIndexRoute
+  '/verified-caller-id': typeof VerifiedCallerIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -233,6 +240,7 @@ export interface FileRoutesById {
   '/settings/users': typeof SettingsUsersRoute
   '/verified-caller-id/register': typeof VerifiedCallerIdRegisterRoute
   '/reports/': typeof ReportsIndexRoute
+  '/verified-caller-id/': typeof VerifiedCallerIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -261,6 +269,7 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/verified-caller-id/register'
     | '/reports/'
+    | '/verified-caller-id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -276,7 +285,6 @@ export interface FileRouteTypes {
     | '/purchase-order'
     | '/settings'
     | '/survey'
-    | '/verified-caller-id'
     | '/campaign/manage'
     | '/reports/campaign'
     | '/reports/records'
@@ -286,6 +294,7 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/verified-caller-id/register'
     | '/reports'
+    | '/verified-caller-id'
   id:
     | '__root__'
     | '/'
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/verified-caller-id/register'
     | '/reports/'
+    | '/verified-caller-id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -496,6 +506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsUsersRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/verified-caller-id/': {
+      id: '/verified-caller-id/'
+      path: '/'
+      fullPath: '/verified-caller-id/'
+      preLoaderRoute: typeof VerifiedCallerIdIndexRouteImport
+      parentRoute: typeof VerifiedCallerIdRoute
+    }
     '/verified-caller-id/register': {
       id: '/verified-caller-id/register'
       path: '/register'
@@ -541,10 +558,12 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
 
 interface VerifiedCallerIdRouteChildren {
   VerifiedCallerIdRegisterRoute: typeof VerifiedCallerIdRegisterRoute
+  VerifiedCallerIdIndexRoute: typeof VerifiedCallerIdIndexRoute
 }
 
 const VerifiedCallerIdRouteChildren: VerifiedCallerIdRouteChildren = {
   VerifiedCallerIdRegisterRoute: VerifiedCallerIdRegisterRoute,
+  VerifiedCallerIdIndexRoute: VerifiedCallerIdIndexRoute,
 }
 
 const VerifiedCallerIdRouteWithChildren =
