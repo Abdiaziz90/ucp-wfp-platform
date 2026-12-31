@@ -1,10 +1,11 @@
-import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { verifiedCallerIds, type VerifiedCallerID } from "@/lib/telecom-data";
 import {
   listCorporateCallerIdRegistrations,
   type CorporateCallerIdRegistration,
 } from "@/lib/caller-id-api";
+import { RegisterCallerIdModal } from "@/components/RegisterCallerIdModal";
 import { downloadCSV, toCSV } from "@/lib/csv";
 import {
   PhoneOutgoing, Plus, Search, FileDown, CheckCircle2, Clock, XCircle,
@@ -40,21 +41,18 @@ function Body() {
   const [list, setList] = useState<Row[]>(verifiedCallerIds);
   const [q, setQ] = useState("");
   const [detail, setDetail] = useState<CorporateCallerIdRegistration | null>(null);
+  const [openRegister, setOpenRegister] = useState(false);
+  const [notice, setNotice] = useState<string | null>(flash ?? null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const load = () => {
     listCorporateCallerIdRegistrations()
-      .then((regs) => {
-        if (active) setList([...regs.map(toRow), ...verifiedCallerIds]);
-      })
-      .catch((e: unknown) => {
-        if (active) setLoadError(e instanceof Error ? e.message : "Failed to load corporate registrations");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+      .then((regs) => setList([...regs.map(toRow), ...verifiedCallerIds]))
+      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : "Failed to load corporate registrations"));
+  };
+
+  useEffect(() => { load(); }, []);
+  useEffect(() => { if (flash) setNotice(flash); }, [flash]);
 
   const filtered = useMemo(() => list.filter(v =>
     [v.id, v.displayName, v.displayNumber, v.realNumber, v.programme, v.telco, v.registration?.charging_option_label]
@@ -104,17 +102,17 @@ function Body() {
           <button onClick={exportCsv} className="h-10 px-4 rounded-lg border border-border text-sm font-medium inline-flex items-center gap-2 hover:bg-accent">
             <FileDown className="h-4 w-4" /> Export
           </button>
-          <Link to="/verified-caller-id/register" className="h-10 px-5 rounded-lg bg-brand text-brand-foreground text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 shadow-sm shadow-brand/30">
+          <button type="button" onClick={() => setOpenRegister(true)} className="h-10 px-5 rounded-lg bg-brand text-brand-foreground text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 shadow-sm shadow-brand/30">
             <Plus className="h-4 w-4" /> Register Caller ID
-          </Link>
+          </button>
         </div>
       </div>
 
-      {flash && (
+      {notice && (
         <div className="rounded-xl border border-success/30 bg-success/5 p-4 flex items-center gap-3 text-sm">
           <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
-          <span className="text-foreground font-medium flex-1">{flash}</span>
-          <button type="button" onClick={() => window.history.replaceState(null, "", "/verified-caller-id")}
+          <span className="text-foreground font-medium flex-1">{notice}</span>
+          <button type="button" onClick={() => setNotice(null)}
             aria-label="Dismiss" className="text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
         </div>
       )}
@@ -214,6 +212,16 @@ function Body() {
       </div>
 
       {detail && <RegistrationDetails reg={detail} onClose={() => setDetail(null)} />}
+
+      <RegisterCallerIdModal
+        open={openRegister}
+        onClose={() => setOpenRegister(false)}
+        onCreated={(created) => {
+          setOpenRegister(false);
+          setNotice(`${created.reference} registered for ${created.company_name} with ${created.numbers_count} number${created.numbers_count === 1 ? "" : "s"}.`);
+          load();
+        }}
+      />
     </div>
   );
 }
@@ -276,7 +284,6 @@ function Detail({ label, value, mono }: { label: string; value: string; mono?: b
   );
 }
 
-const inputCls = "w-full h-11 px-3.5 rounded-lg border border-border bg-surface text-sm outline-none focus:ring-2 focus:ring-ring/40";
 function Stat({ label, value, color, icon }: { label: string; value: string | number; color: string; icon?: React.ReactNode }) {
   return (
     <div className="rounded-2xl bg-surface border border-border p-4 relative overflow-hidden">

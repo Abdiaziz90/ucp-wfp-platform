@@ -137,11 +137,21 @@ def normalize_phone(value: Any) -> str:
     return "+" + digits
 
 
+_DATETIME_LOCAL_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$")
+
 def validate_time(value: str, field: str) -> str:
-    text = (value or "").strip()
-    if not _TIME_RE.fullmatch(text):
-        raise HTTPException(status_code=400, detail=f"{field} must be in HH:MM (24-hour) format")
-    return text
+    text = (value or "").strip().replace(" ", "T")
+    if _TIME_RE.fullmatch(text):
+        return text
+    if _DATETIME_LOCAL_RE.fullmatch(text):
+        return text
+    raise HTTPException(status_code=400, detail=f"{field} must be a valid date and time")
+
+def _time_sort_key(value: str) -> str:
+    """Normalize HH:MM / datetime-local to a comparable string."""
+    v = (value or "").strip().replace(" ", "T")
+    # datetime-local is already lexicographically sortable; HH:MM is too
+    return v
 
 
 def validate_status_message(message: str, config: dict[str, Any]) -> str:

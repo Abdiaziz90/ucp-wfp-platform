@@ -116,7 +116,7 @@ async def create_registration(
 
     start_time = service.validate_time(notification_start_time, "Notification Start Time")
     end_time = service.validate_time(notification_end_time, "Notification End Time")
-    if end_time <= start_time:
+    if service._time_sort_key(end_time) <= service._time_sort_key(start_time):
         raise HTTPException(
             status_code=400, detail="Notification End Time must be later than Notification Start Time"
         )
